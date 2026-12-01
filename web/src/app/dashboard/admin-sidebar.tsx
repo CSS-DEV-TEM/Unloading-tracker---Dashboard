@@ -6,15 +6,14 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
     Truck,
+    ClipboardPen,
     Activity,
     ArrowUpRight,
     LayoutDashboard,
-    Menu,
     PanelLeftClose,
     PanelLeftOpen,
     Settings2,
     Users,
-    X,
 } from "lucide-react";
 
 type Props = {
@@ -43,6 +42,12 @@ export default function AdminSidebar({
                     active:
                         pathname === "/dashboard" ||
                         pathname.startsWith("/dashboard/invoices/"),
+                },
+                {
+                    href: "/dashboard/update-invoices",
+                    label: "Existing invoices update",
+                    icon: ClipboardPen,
+                    active: pathname.startsWith("/dashboard/update-invoices"),
                 },
                 {
                     href: "/dashboard/vehicles",

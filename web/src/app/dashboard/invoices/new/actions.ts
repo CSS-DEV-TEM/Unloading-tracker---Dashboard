@@ -38,6 +38,18 @@ export async function saveImportedInvoice(
     const vehicleNumber = text("vehicleNumber");
     const receivedDate = text("receivedDate");
     const remark = text("remark");
+    let batchIds: string[] = [];
+    const batchText = text("importBatchIds");
+    if (batchText) {
+        try {
+            const value: unknown = JSON.parse(batchText);
+            if (!Array.isArray(value) || value.length < 1 || value.length > 5000 ||
+                value.some(id => typeof id !== "string" || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id))) {
+                return { error: "Invalid import batch. Extract the email again." };
+            }
+            batchIds = [...new Set(value as string[])];
+        } catch { return { error: "Invalid import batch. Extract the email again." }; }
+    }
 
     if (remark.length > 5000) {
         return { error: "Remark must be within 5000 characters." };
@@ -114,7 +126,8 @@ export async function saveImportedInvoice(
         };
     }
 
-    const { error } = await supabase.rpc("create_invoice_with_remark", {
+    const { error } = await supabase.rpc(batchIds.length ? "create_invoice_in_email_batches" : "create_invoice_with_remark", {
+        ...(batchIds.length ? { p_batch_ids: batchIds } : {}),
         p_invoice_number: invoice,
         p_supplier: supplier,
         p_roll_quantity: quantity,
@@ -127,6 +140,9 @@ export async function saveImportedInvoice(
     });
 
     if (error) {
+        if (batchIds.length && ["PGRST202", "42883"].includes(error.code)) {
+            return { error: "Email batch setup is required. Apply the email import batches migration before saving." };
+        }
         if (
             error.code === "23505" &&
             error.message.includes("invoices_invoice_number_normalized_uidx")
@@ -175,6 +191,7 @@ export async function saveImportedInvoice(
 
     revalidatePath("/");
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/update-invoices");
     revalidatePath("/dashboard/vehicles");
     revalidatePath("/dashboard/activity");
     revalidatePath("/dashboard/invoices/[id]", "page");

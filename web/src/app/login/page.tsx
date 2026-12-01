@@ -13,14 +13,12 @@ import {
     ArrowRight,
     Eye,
     EyeOff,
-    FileCheck2,
     Loader2,
-    PackageCheck,
-    Truck,
 } from "lucide-react";
 
 import ThemeToggle from "@/components/theme-toggle";
 import { signIn } from "./actions";
+import LogisticsMotion from "./logistics-motion";
 
 const EMAIL_STORAGE_KEY = "efl-unloading-remembered-email";
 
@@ -88,17 +86,11 @@ export default function LoginPage() {
         }
     }
 
-    const facts = [
-        { icon: Truck, text: "Vehicle arrivals and unloading status" },
-        { icon: FileCheck2, text: "AX and D365 processing for every invoice" },
-        { icon: PackageCheck, text: "ASN updates, from dock to GRN" },
-    ];
-
     return (
         <main className="grid min-h-dvh bg-background text-foreground lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
             <aside
-                aria-hidden="true"
-                className="relative hidden flex-col justify-between overflow-hidden bg-sidebar p-12 text-sidebar-foreground lg:flex"
+                aria-label="About Unloading Tracker"
+                className="relative hidden flex-col justify-between gap-10 overflow-hidden bg-sidebar p-8 text-sidebar-foreground lg:flex xl:p-12"
             >
                 <div
                     className="pointer-events-none absolute inset-0 opacity-[0.07]"
@@ -129,21 +121,13 @@ export default function LoginPage() {
                     </div>
                 </div>
 
-                <div className="relative max-w-md">
-                    <h2 className="font-heading text-5xl font-semibold leading-[1.05] tracking-tight text-white">
-                        Follow every invoice through unloading, all in one view.
+                <div className="relative mx-auto w-full max-w-lg space-y-8">
+                    <div><p className="mb-4 text-[10px] font-semibold uppercase tracking-[0.22em] text-amber-400">Built for the way goods move</p>
+                    <h2 className="font-heading text-4xl font-semibold leading-[1.08] tracking-tight text-white xl:text-5xl">
+                        Every arrival.<br /><span className="text-amber-400">One clear view.</span>
                     </h2>
-
-                    <ul className="mt-9 space-y-4">
-                        {facts.map(({ icon: Icon, text }) => (
-                            <li key={text} className="flex items-center gap-3 text-sm">
-                                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-sidebar-primary">
-                                    <Icon className="size-[18px]" />
-                                </span>
-                                {text}
-                            </li>
-                        ))}
-                    </ul>
+                    <p className="mt-4 max-w-sm text-sm leading-6 text-sidebar-foreground/80">Keep invoices, unloading progress and ASN updates moving together.</p></div>
+                    <LogisticsMotion />
                 </div>
 
                 <div className="dock-stripe relative -mx-12 -mb-12 h-3" />
@@ -178,6 +162,7 @@ export default function LoginPage() {
                     aria-labelledby="login-heading"
                     className="dock-rise mx-auto my-auto w-full max-w-[400px] py-10"
                 >
+                    <div className="mb-7 lg:hidden"><LogisticsMotion /></div>
                     <h1
                         id="login-heading"
                         className="text-3xl font-semibold tracking-tight"
