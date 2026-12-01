@@ -57,6 +57,24 @@ The application has two entry points:
 
 ## Features
 
+### Existing invoices update
+
+Open **Operations → Existing invoices update** (`/dashboard/update-invoices`) with an active USER or ADMIN account.
+
+1. Import an email table using the existing import page. Each extraction receives its own batch identifier; successfully saved invoices appear together in one card here. The import page's layout and workflow remain unchanged.
+2. Cards show the import time (Asia/Colombo), importer, invoice count and first five invoices. **See more** reveals up to 50 additional invoices at a time. Batches are listed newest first, 12 per page.
+3. Choose **Assign batch users**, then choose a suggested name or type any name for AX, D365 and/or ASN (up to 150 characters). Blank fields preserve existing names. AX and D365 apply only to matching systems; ASN applies to the whole batch. Custom names are assignment labels and do not create login accounts.
+4. Choose **Review batch assignment** to load a fresh snapshot and see old → new names. **Apply** updates all affected invoices in this batch, including invoices hidden behind See more. A changed invoice or changed batch membership blocks the entire assignment until reviewed again.
+5. The card's roll-quantity edit control uses the existing quantity editor. **Refresh batch** reloads the displayed values.
+
+Batch provenance is stored in the database, not browser storage. Retrying failed rows preserves the same batch; a new extraction creates a new batch even on the same day. If the existing import workflow combines duplicate invoice drafts from several extractions, the resulting invoice belongs to each contributing batch. Empty/failed-only imports do not create visible cards. Earlier records and manually created invoices remain in the main list; no historical batch membership is guessed. Batch assignment supports up to 5,000 invoices and preserves quantities, statuses and processing dates. Changes use the existing activity log and version checks. After an uncertain save response, review again before retrying.
+
+**Database setup:** apply `supabase/migrations/202611300002_email_import_batches.sql` before using email imports with this frontend. It depends on the existing `create_invoice_with_remark` and `invoice_quick_assign_users` RPCs. It adds batch tables with RLS and authenticated RPCs for atomic invoice creation with provenance, batch listing and transactional assignment. The previous `202611300001_existing_invoice_updates.sql` belongs to the earlier paste-update design; this batch-card workflow does not depend on it. Deploying the frontend alone does not install the migration. These visual changes are confined to the new section; other pages only receive background batch metadata wiring.
+
+The original main invoice table and email import form retain their existing layout and typography.
+
+For custom batch-assignment names, apply `supabase/migrations/202611300003_batch_custom_assignment_names.sql` after the batch migration. This updates only the batch RPC and preserves authorization, version checks, transactional saves and activity history; other assignment screens are unchanged.
+
 ### Latest updates
 
 - Email table copy/paste import replaces the PDF extraction workflow.

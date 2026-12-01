@@ -2,6 +2,7 @@
 
 import {
     useEffect,
+    useEffectEvent,
     useState,
     useTransition,
 } from "react";
@@ -15,7 +16,7 @@ type ConnectionStatus =
     | "disconnected"
     | "configuration-error";
 
-export default function OverviewRefresh() {
+export default function OverviewRefresh({ onRefresh }: { onRefresh?: () => void } = {}) {
     const router = useRouter();
     const pathname = usePathname();
 
@@ -26,7 +27,15 @@ export default function OverviewRefresh() {
     const [pending, startTransition] = useTransition();
 
     const isOverview =
-        pathname === "/" || pathname === "/dashboard" || pathname === "/dashboard/vehicles";
+        pathname === "/" || pathname === "/dashboard" || pathname === "/dashboard/vehicles" ||
+        pathname === "/dashboard/update-invoices";
+
+    const refresh = useEffectEvent(() => {
+        startTransition(() => {
+            if (onRefresh) onRefresh();
+            else router.refresh();
+        });
+    });
 
     useEffect(() => {
         if (!isOverview) return;
@@ -83,9 +92,7 @@ export default function OverviewRefresh() {
 
             dirty = false;
 
-            startTransition(() => {
-                router.refresh();
-            });
+            refresh();
         }
 
         function queueRefresh() {

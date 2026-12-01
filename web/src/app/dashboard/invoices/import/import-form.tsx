@@ -16,6 +16,7 @@ import type {
 
 type SourcePart = {
     id: string;
+    batchId: string;
     name: string;
     data: ExtractedInvoice;
 };
@@ -293,7 +294,7 @@ export default function ImportForm() {
                 dateFormat,
             );
 
-            const batchId = crypto.randomUUID().slice(0, 8);
+            const batchId = crypto.randomUUID();
             const grouped = new Map<string, SourcePart[]>();
 
             extracted.forEach((data, index) => {
@@ -302,7 +303,8 @@ export default function ImportForm() {
 
                 parts.push({
                     id: crypto.randomUUID(),
-                    name: `Email ${batchId} · row ${index + 1}`,
+                    batchId,
+                    name: `Email ${batchId.slice(0, 8)} · row ${index + 1}`,
                     data,
                 });
 
@@ -429,6 +431,7 @@ export default function ImportForm() {
 
                 const form = new FormData();
                 form.set("invoice", row.invoice);
+                form.set("importBatchIds", JSON.stringify([...new Set(row.parts.map(part => part.batchId))]));
                 form.set("supplier", row.supplier);
                 form.set("remark", row.remark);
                 form.set("rollQuantity", row.quantity);
