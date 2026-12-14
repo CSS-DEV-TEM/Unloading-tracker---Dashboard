@@ -6,6 +6,7 @@ import { ChevronDown, ChevronUp, ClipboardPaste, Layers3, Users, RefreshCw } fro
 import { assignBatch, listBatches, readBatch } from "./batch-actions";
 import { ASSIGNMENT_FIELDS, assignmentChanges, eligible, uniqueNames, type Batch, type BatchDetail, type BatchPage, type BatchUsers } from "./batch-model";
 import QuickUserMenu from "../quick-user-menu";
+import QuickProgressCell from "../quick-progress-cell";
 import OverviewRefresh from "@/components/overview-refresh";
 
 const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:cursor-not-allowed disabled:opacity-50";
@@ -128,9 +129,21 @@ function BatchCard({ batch }: { batch: Batch }) {
         </fieldset>}
         {error && <p role="alert" className="m-4 rounded-lg bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
         {notice && <p role="status" className="m-4 rounded-lg bg-success/10 p-3 text-sm text-success">{notice}</p>}
-        <div className="overflow-x-auto"><table className="w-full min-w-[760px] text-left text-[11px] leading-4"><caption className="sr-only">Invoices from this email import</caption><thead className="bg-muted/50 text-muted-foreground"><tr>{["Invoice", "Supplier", "System", "Roll Qty", "AX user", "D365 user", "ASN user", "Status"].map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr></thead>
+        <div className="overflow-x-auto"><table className="w-full min-w-[900px] text-left text-[11px] leading-4"><caption className="sr-only">Invoices from this email import</caption><thead className="bg-muted/50 text-muted-foreground"><tr>{["Invoice", "Supplier", "System", "Roll Qty", "AX user", "D365 user", "ASN user", "Status", "Progress"].map(label => <th key={label} className="px-3 py-2 font-medium">{label}</th>)}</tr></thead>
             <tbody>{invoices.slice(0, visible).map(invoice => <tr key={invoice.id} className="border-t border-border align-top hover:bg-muted/30"><th scope="row" className="px-3 py-3 font-medium"><Link className="text-primary hover:underline" href={`/dashboard/invoices/${invoice.id}`}>{invoice.invoice_number}</Link></th><td className="max-w-48 break-words px-3 py-3">{invoice.supplier}</td><td className="px-3 py-3">{invoice.system_type}</td><td className="px-3 py-3"><div className="flex items-center gap-2"><span>{invoice.roll_quantity?.toLocaleString("en-GB") ?? "—"}</span>{!pending && !reviewed && <QuickUserMenu invoiceId={invoice.id} invoiceNumber={invoice.invoice_number} mode="quantity" />}</div></td>
-                {ASSIGNMENT_FIELDS.map(field => <td key={field} className="max-w-40 break-words px-3 py-3">{!eligible(invoice, field) ? "Not applicable" : <>{invoice.users?.[field] || "Unassigned"}{reviewed && changeMap.get(invoice.id)?.includes(field) && <strong className="mt-1 block text-primary">→ {users[field]}</strong>}</>}</td>)}<td className="px-3 py-3">{invoice.status}</td></tr>)}</tbody></table></div>
+                {ASSIGNMENT_FIELDS.map(field => <td key={field} className="max-w-40 break-words px-3 py-3">{!eligible(invoice, field) ? "Not applicable" : <>{invoice.users?.[field] || "Unassigned"}{reviewed && changeMap.get(invoice.id)?.includes(field) && <strong className="mt-1 block text-primary">→ {users[field]}</strong>}</>}</td>)}<td className="px-3 py-3">{invoice.status}</td>
+                <td className="min-w-28 px-3 py-3">
+                    {invoice.progress ? (
+                        <QuickProgressCell
+                            key={[invoice.id, invoice.progress.version, invoice.progress.asn_shared, ...invoice.progress.stages.map(stage => stage.is_done)].join("-")}
+                            compact
+                            invoiceId={invoice.id}
+                            invoiceNumber={invoice.invoice_number}
+                            initial={invoice.progress}
+                            disabled={pending || reviewed}
+                        />
+                    ) : <span className="text-muted-foreground">Progress setup required</span>}
+                </td></tr>)}</tbody></table></div>
         <footer className="flex items-center justify-between gap-3 border-t border-border px-4 py-3"><span className="text-xs text-muted-foreground">Showing {Math.min(visible, count)} of {count} invoices</span><div className="flex gap-2">{visible > 5 && <button type="button" className={secondary} onClick={() => setVisible(5)}><ChevronUp className="size-3" aria-hidden="true" />Show less</button>}{visible < count && <button type="button" className={secondary} disabled={pending} onClick={() => detail ? setVisible(n => Math.min(n + 50, count)) : load("more")}><ChevronDown className="size-3" aria-hidden="true" />See more ({count - visible})</button>}</div></footer>
     </article>;
 }

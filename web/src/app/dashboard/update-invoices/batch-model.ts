@@ -1,3 +1,5 @@
+import type { Progress } from "../quick-progress-actions";
+
 export const ASSIGNMENT_FIELDS = ["AX", "D365", "ASN"] as const;
 export type AssignmentField = typeof ASSIGNMENT_FIELDS[number];
 export type BatchUsers = Partial<Record<AssignmentField, string>>;
@@ -9,6 +11,7 @@ export type BatchInvoice = {
     roll_quantity: number | null;
     status: string;
     version?: number;
+    progress?: Progress;
     users?: BatchUsers;
 };
 export type Batch = { id: string; created_at: string; created_by: string; count: number; invoices: BatchInvoice[] };

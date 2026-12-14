@@ -6,8 +6,8 @@ import { Loader2 } from "lucide-react";
 import { invoiceQuickProgress } from "@/app/dashboard/quick-progress-actions";
 import type { Progress } from "@/app/dashboard/quick-progress-actions";
 
-export default function QuickProgressCell({ invoiceId, invoiceNumber, initial, compact = false }: {
-    invoiceId: string; invoiceNumber: string; initial: Progress; compact?: boolean;
+export default function QuickProgressCell({ invoiceId, invoiceNumber, initial, compact = false, disabled = false }: {
+    invoiceId: string; invoiceNumber: string; initial: Progress; compact?: boolean; disabled?: boolean;
 }) {
     const router = useRouter();
     const lock = useRef(false);
@@ -29,7 +29,7 @@ export default function QuickProgressCell({ invoiceId, invoiceNumber, initial, c
     }
 
     async function update(field: 'AX' | 'D365' | 'ASN', checked: boolean) {
-        if (lock.current || !data || error) return;
+        if (disabled || lock.current || !data || error) return;
         lock.current = true; setBusy(true); setSaved(false);
         const previous = data;
         setData(field === 'ASN' ? { ...data, asn_shared: checked } : {
@@ -52,13 +52,13 @@ export default function QuickProgressCell({ invoiceId, invoiceNumber, initial, c
         className={`flex flex-col items-start gap-0.5 ${compact ? "min-w-0 [overflow-wrap:anywhere]" : "min-w-36"}`}>
         {data && <>
             {data.stages.map(stage => <label key={stage.system_name} className={`inline-flex cursor-pointer items-center ${compact ? "min-h-7 gap-1.5 text-[11px]" : "min-h-8 gap-2 text-sm"}`}>
-                <input type="checkbox" checked={stage.is_done} disabled={busy || !!error}
+                <input type="checkbox" checked={stage.is_done} disabled={disabled || busy || !!error}
                     onChange={event => void update(stage.system_name, event.target.checked)}
                     className="size-4 shrink-0 accent-blue-700 disabled:cursor-wait" />
                 {stage.system_name} Done
             </label>)}
             <label className={`inline-flex cursor-pointer items-center ${compact ? "min-h-7 gap-1.5 text-[11px]" : "min-h-8 gap-2 text-sm"}`}>
-                <input type="checkbox" checked={data.asn_shared} disabled={busy || !!error}
+                <input type="checkbox" checked={data.asn_shared} disabled={disabled || busy || !!error}
                     onChange={event => void update('ASN', event.target.checked)} className="size-4 shrink-0 accent-blue-700 disabled:cursor-wait" />
                 ASN Share
             </label>
@@ -67,7 +67,7 @@ export default function QuickProgressCell({ invoiceId, invoiceNumber, initial, c
             {busy ? <><Loader2 aria-hidden="true" className="size-3.5 animate-spin" />{data ? 'Saving…' : 'Loading…'}</> : saved ? 'Saved ✓' : ''}
         </span>
         {error && <div role="alert" className="flex flex-wrap items-center gap-2 text-xs text-red-700 dark:text-red-300">
-            {error}<button type="button" disabled={busy} onClick={() => void load()} className="min-h-8 rounded border border-current px-2 font-medium">Reload ticks</button>
+            {error}<button type="button" disabled={disabled || busy} onClick={() => void load()} className="min-h-8 rounded border border-current px-2 font-medium">Reload ticks</button>
         </div>}
     </div>;
 }
