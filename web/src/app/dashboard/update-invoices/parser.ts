@@ -52,24 +52,35 @@ export function validateChanges(changes: Changes): string {
     return "";
 }
 
-export function parseUpdates(text: string, target: "" | Exclude<Field, "ROLL"> = ""): Draft[] {
+export function parseUpdates(text: string, target: "" | Exclude<Field, "ROLL"> = "", rollOnly = false): Draft[] {
     if (typeof text !== "string" || text.length > MAX_TEXT) throw new Error("Paste up to 100,000 characters.");
-    const lines = text.split(/\r?\n/).map((raw, i) => ({ raw: raw.trim(), line: i + 1 })).filter(l => l.raw);
+    const lines = text.split(/\r?\n/).map((raw, i) => ({ raw: rollOnly ? raw : raw.trim(), line: i + 1 })).filter(l => l.raw.trim());
     if (!lines.length) throw new Error("Paste invoice updates first.");
-    if (lines.length > MAX_ROWS + 2) throw new Error("Paste up to 100 invoices at a time.");
+    if (!rollOnly && lines.length > MAX_ROWS + 2) throw new Error("Paste up to 100 invoices at a time.");
     const first = lines[0].raw;
     const delimiter = first.includes("\t") ? "\t" : first.includes("|") ? "|" : first.includes(",") ? "," : "";
-    const headings = delimiter ? cells(first, delimiter).map(header) : [];
+    const headings = delimiter ? cells(first, delimiter).map(value => {
+        if (rollOnly) {
+            const key = value.toLowerCase().replace(/[^a-z0-9]/g, "");
+            if (key === "rowlabels") return "invoice";
+            if (key === "sumoftypeqc") return "ROLL";
+        }
+        return header(value);
+    }) : [];
+    if (rollOnly && (headings.length !== 2 || !headings.includes("invoice") || !headings.includes("ROLL"))) {
+        throw new Error("Copy both columns with headings: Row Labels and Sum of TYPE_QC, or Invoice and Roll Qty.");
+    }
     const table = headings.includes("invoice");
     if (table && (headings.some(h => !h) || new Set(headings).size !== headings.length)) {
         throw new Error("Use unique columns: Invoice, Roll Qty, AX User, D365 User, ASN User or User.");
     }
-    const rows = (table ? lines.slice(1) : lines).filter(l => !/^\|?[\s:|\-]+$/.test(l.raw)).map(({raw, line}) => {
+    const rows = (table ? lines.slice(1) : lines).filter(l => !/^\|?[\s:|\-]+$/.test(l.raw)).flatMap(({raw, line}) => {
         const row: Draft = {line, invoice: "", changes: {}, error: ""};
         let generic = "";
         try {
             if (table) {
                 const values = cells(raw, delimiter);
+                if (rollOnly && /^(?:\(blank\)|grand total)$/i.test(values[headings.indexOf("invoice")] ?? "")) return [];
                 if (values.length !== headings.length) throw new Error("Column count does not match the header.");
                 headings.forEach((h, i) => {
                     if (h === "invoice") row.invoice = values[i];
