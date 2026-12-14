@@ -8,6 +8,19 @@ const output=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ES
 const {parseUpdates,matchUpdates,changedFields,validateChanges}=await import(`data:text/javascript;base64,${Buffer.from(output).toString("base64")}`);
 const invoice={id:"one",invoice_number:"INV-001",supplier:"Example",version:3,values:{ROLL:"120",AX:"Amal",ASN:null}};
 
+test("Excel pivot paste preserves invoice spaces and excludes summary rows", () => {
+    const rows = parseUpdates("Row Labels\tSum of TYPE_QC\r\n26DEC ACME 001\t20\r\n26DEC ACME 002\t0\r\n(blank)\t\r\nGrand Total\t20", "", true);
+    assert.deepEqual(rows.map(row => [row.invoice, row.changes.ROLL, row.error]), [
+        ["26DEC ACME 001", "20", ""],
+        ["26DEC ACME 002", "0", ""],
+    ]);
+});
+
+test("roll-only paste rejects unrelated columns and reports blank quantities", () => {
+    assert.throws(() => parseUpdates("Invoice\tASN User\nINV-001\tNimal", "", true), /both columns/);
+    assert.equal(parseUpdates("Invoice\tRoll Qty\nINV-001\t", "", true)[0].error, "No updates supplied.");
+});
+
 test("TSV retains invoice formatting and blank fields mean no change",()=>{
     const rows=parseUpdates("Invoice\tRoll Qty\tAX User\tASN User\nINV-001\t0\t\tNimal");
     assert.deepEqual(rows[0].changes,{ROLL:"0",ASN:"Nimal"});

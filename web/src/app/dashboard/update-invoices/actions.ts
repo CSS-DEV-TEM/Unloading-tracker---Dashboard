@@ -22,11 +22,11 @@ function databaseMessage(code: string) {
     return "The update could not be completed. Nothing was saved. Preview again and check the user names and quantities.";
 }
 
-export async function previewUpdates(text: string, target: "" | Exclude<Field, "ROLL">): Promise<{rows?: Review[]; error?: string}> {
+export async function previewUpdates(text: string, target: "" | Exclude<Field, "ROLL">, rollOnly = false): Promise<{rows?: Review[]; error?: string}> {
     try {
         if (!["", "AX", "D365", "ASN"].includes(target)) throw new Error("Choose a valid assignment field.");
         const client = await authorizedClient();
-        const drafts = parseUpdates(text,target);
+        const drafts = parseUpdates(text,target,rollOnly);
         const numbers = [...new Set(drafts.filter(d=>!d.error).map(d=>d.invoice))];
         if (!numbers.length) return {rows:matchUpdates(drafts,[],[])};
         const {data,error} = await client.rpc("preview_existing_invoice_updates",{p_numbers:numbers});

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useEffectEvent, useRef, useState, useTransition } from "react";
-import { ChevronDown, ChevronUp, Layers3, Users, RefreshCw } from "lucide-react";
+import { ChevronDown, ChevronUp, ClipboardPaste, Layers3, Users, RefreshCw } from "lucide-react";
 import { assignBatch, listBatches, readBatch } from "./batch-actions";
 import { ASSIGNMENT_FIELDS, assignmentChanges, eligible, uniqueNames, type Batch, type BatchDetail, type BatchPage, type BatchUsers } from "./batch-model";
 import QuickUserMenu from "../quick-user-menu";
@@ -163,7 +163,23 @@ export default function BatchCards({ initial, initialError }: { initial?: BatchP
             await fetchPage();
         });
     }
-    return <div className="space-y-4"><header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-semibold">Existing invoices update</h1><p className="mt-1 text-sm text-muted-foreground">Previously saved email imports, grouped by each pasted invoice set. Review a batch and assign its users together.</p></div><div className="flex gap-2"><button type="button" disabled={pending} className={secondary} onClick={() => load(offset)}>Refresh batches</button></div></header>
+    return <div className="space-y-4">
+        <header className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+                <h1 className="text-2xl font-semibold">Existing invoices update</h1>
+                <p className="mt-1 text-sm text-muted-foreground">Previously saved email imports, grouped by each pasted invoice set. Review a batch and assign its users together.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <button type="button" disabled={pending} className={secondary} onClick={() => load(offset)}>Refresh batches</button>
+                <Link href="/dashboard/invoices/import" className={`${button} hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2`}>
+                    <ClipboardPaste className="size-4" aria-hidden="true" />
+                    Import from email
+                </Link>
+                <Link href="/dashboard/update-invoices?mode=roll-quantity" className={button}>
+                    Bulk update Roll Qty
+                </Link>
+            </div>
+        </header>
         <p className="text-xs text-muted-foreground">{page.total} email batches · Newest first · Batch tracking starts with new imports; earlier invoices remain in the main invoice list.</p>
         {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">{error}</p>}
         {!error && !page.cards.length && <div className="rounded-xl border border-dashed border-border bg-card px-6 py-12 text-center"><Layers3 className="mx-auto mb-3 size-7 text-primary" aria-hidden="true" /><h2 className="font-semibold">Your email batches will appear here</h2><p className="mt-2 text-sm text-muted-foreground">Saved invoice sets appear here automatically, with one card for each email table import.</p></div>}
